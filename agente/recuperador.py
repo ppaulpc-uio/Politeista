@@ -1,10 +1,13 @@
 """Recuperación de registros del corpus para cada turno.
 
-Dos implementaciones con la misma interfaz:
-- RecuperadorLocal: TF-IDF sobre el TSV v2, sin servidor. Sirve para el lanzamiento con
-  650 registros y para pruebas; no entiende sinónimos ("rencor" no encuentra "ira").
-- RecuperadorQdrant: BGE-M3 híbrido (denso + disperso) sobre la colección ingerida.
-  Entiende el sentido y cruza idiomas. Requiere qdrant-client y FlagEmbedding.
+Tres implementaciones con la misma interfaz:
+- RecuperadorLocal: TF-IDF sobre el TSV v2, sin modelo. Solo para pruebas: no entiende
+  sinónimos ni conjugaciones (38 % de acierto en la prueba adversarial del 1 dic. 2026).
+- RecuperadorSemantico: BGE-M3 en memoria, sin Qdrant. Es el de producción (2 dic. 2026).
+  Los vectores del corpus se calculan una vez (pipeline/vectorizar_corpus.py); en cada
+  turno solo se vectoriza la pregunta.
+- RecuperadorQdrant: BGE-M3 con Qdrant. Se conserva por si el corpus crece a decenas de
+  miles de registros; con 650 no hace falta un servidor de vectores.
 
 Qué devuelve: registros completos en el idioma del usuario (fuente, reflexión, ejercicio,
 contexto, metadatos de cita) y, si el registro tiene 'par', también el registro par.
@@ -12,6 +15,10 @@ Prioridad al tema detectado (amor, trabajo, perdon, empatia, el_otro) sin exclui
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
 
 from . import config
@@ -19,6 +26,9 @@ from . import config
 CAMPOS_REGISTRO = ["registro_id", "modalidad", "tradicion", "tema", "capitulo", "obra", "licencia", "par",
                    "contexto", "estado"]
 BONO_TEMA = 0.15
+# Largo máximo de la pregunta para BGE-M3 (en unidades del modelo). Un mensaje largo de un
+# usuario cabe de sobra; el modelo admite hasta 8192.
+MAX_LARGO_PREGUNTA = 512
 
 
 def cargar_registros(ruta=config.CORPUS_V2, estados=None) -> pd.DataFrame:
@@ -115,17 +125,112 @@ class RecuperadorLocal(RecuperadorBase):
         return pd.Series([mapa[i] for i in candidatos.index], index=candidatos.index).values
 
 
+# --- BGE-M3 -----------------------------------------------------------------
+
+def cargar_bge_m3():
+    """Carga BGE-M3 (unos 2,3 GB de RAM). En CPU se usa fp32: fp16 no acelera y puede fallar."""
+    from FlagEmbedding import BGEM3FlagModel
+
+    return BGEM3FlagModel("BAAI/bge-m3", use_fp16=False)
+
+
+def puntaje_disperso(pregunta: dict, documento: dict) -> float:
+    """Coincidencia léxica de BGE-M3: suma de pesos de las palabras que comparten."""
+    if len(pregunta) > len(documento):
+        pregunta, documento = documento, pregunta
+    return sum(peso * documento[tok] for tok, peso in pregunta.items() if tok in documento)
+
+
+def guardar_vectores(ruta: Path, doc_ids, hashes, densos: np.ndarray, dispersos: list[dict]) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        ruta,
+        doc_id=np.array(doc_ids, dtype=str),
+        texto_hash=np.array(hashes, dtype=str),
+        densos=np.asarray(densos, dtype=np.float16),   # la mitad de memoria; la precisión sobra
+        dispersos=np.array([json.dumps(d) for d in dispersos], dtype=str),
+    )
+
+
+def leer_vectores(ruta: Path) -> dict:
+    with np.load(ruta, allow_pickle=False) as z:
+        return {
+            "doc_id": z["doc_id"].tolist(),
+            "texto_hash": z["texto_hash"].tolist(),
+            "densos": z["densos"],
+            "dispersos": [json.loads(s) for s in z["dispersos"]],
+        }
+
+
+class RecuperadorSemantico(RecuperadorBase):
+    """BGE-M3 en memoria: sentido (vector denso) + palabras compartidas (pesos dispersos).
+
+    Por qué así:
+    - Con 650 registros (4.350 documentos), comparar la pregunta con todos los vectores es
+      una multiplicación de matrices de milisegundos. Qdrant sería otro servicio que vigilar
+      y otro gasto de RAM sin ganar calidad.
+    - Se compara con los documentos de los tres idiomas, no solo con el del usuario: BGE-M3
+      pone en el mismo espacio el mismo sentido en distintos idiomas, y así una pregunta
+      mezclada («nao quero vivir») o con ortografía antigua sigue encontrando el registro.
+      Lo que se entrega es siempre la versión del idioma del usuario.
+    - Cada registro vale lo que su mejor documento (la fuente, la reflexión o el ejercicio).
+    - Si el corpus cambió y los vectores no, se niega a arrancar: un buscador desfasado
+      respondería con pasajes equivocados sin dar ningún error visible.
+    """
+
+    def __init__(self, ruta=config.CORPUS_V2, estados=None, ruta_vectores=config.VECTORES, modelo=None,
+                 peso_disperso: float = config.PESO_DISPERSO):
+        self.registros = cargar_registros(ruta, estados).reset_index(drop=True)
+        v2 = pd.read_csv(ruta, sep="\t", dtype=str, keep_default_na=False)
+        v2 = v2[v2["estado"].isin(estados or config.ESTADOS)]
+
+        ruta_vectores = Path(ruta_vectores)
+        if not ruta_vectores.exists():
+            raise FileNotFoundError(
+                f"No están los vectores del corpus ({ruta_vectores}). "
+                "Calcúlalos con: python pipeline/vectorizar_corpus.py")
+        vec = leer_vectores(ruta_vectores)
+        pos = {d: i for i, d in enumerate(vec["doc_id"])}
+        faltan = [d for d in v2["doc_id"] if d not in pos]
+        cambiados = [d for d, h in zip(v2["doc_id"], v2["texto_hash"]) if d in pos and vec["texto_hash"][pos[d]] != h]
+        if faltan or cambiados:
+            ejemplos = ", ".join((faltan + cambiados)[:3])
+            raise RuntimeError(
+                f"Los vectores no corresponden al corpus: {len(faltan)} documentos sin vector y "
+                f"{len(cambiados)} con texto cambiado (p. ej. {ejemplos}). "
+                "Vuelve a correr: python pipeline/vectorizar_corpus.py")
+
+        filas = [pos[d] for d in v2["doc_id"]]
+        self.doc_registro = v2["registro_id"].to_numpy()
+        self.densos = vec["densos"][filas].astype(np.float32)
+        self.dispersos = [vec["dispersos"][i] for i in filas]
+        self.peso_disperso = peso_disperso
+        self.modelo = modelo if modelo is not None else cargar_bge_m3()
+
+    def puntajes_por_registro(self, consulta: str) -> pd.Series:
+        emb = self.modelo.encode([consulta], return_dense=True, return_sparse=True, max_length=MAX_LARGO_PREGUNTA)
+        q_denso = np.asarray(emb["dense_vecs"][0], dtype=np.float32)
+        q_disperso = {str(k): float(v) for k, v in emb["lexical_weights"][0].items()}
+        denso = self.densos @ q_denso
+        disperso = np.array([puntaje_disperso(q_disperso, d) for d in self.dispersos], dtype=np.float32)
+        total = denso + self.peso_disperso * disperso
+        return pd.Series(total).groupby(self.doc_registro).max()
+
+    def _puntuar(self, consulta, idioma, candidatos):
+        mejor = self.puntajes_por_registro(consulta)
+        return candidatos["registro_id"].map(mejor).fillna(0.0).to_numpy()
+
+
 class RecuperadorQdrant(RecuperadorBase):
     """Búsqueda híbrida en Qdrant. Necesita el corpus ingerido con ingestar_qdrant.py."""
 
     def __init__(self, ruta=config.CORPUS_V2, estados=None):
         from qdrant_client import QdrantClient
-        from FlagEmbedding import BGEM3FlagModel
 
         # Los textos completos se leen del TSV (mismos estados); Qdrant solo puntúa.
         self.registros = cargar_registros(ruta, estados).reset_index(drop=True)
         self.cliente = QdrantClient(url=config.QDRANT_URL)
-        self.modelo = BGEM3FlagModel("BAAI/bge-m3", use_fp16=True)
+        self.modelo = cargar_bge_m3()
 
     def _puntuar(self, consulta, idioma, candidatos):
         from qdrant_client import models
@@ -154,4 +259,10 @@ class RecuperadorQdrant(RecuperadorBase):
 
 
 def crear_recuperador(tipo: str = config.RECUPERADOR) -> RecuperadorBase:
-    return RecuperadorQdrant() if tipo == "qdrant" else RecuperadorLocal()
+    """Sin plan B silencioso: si se pide 'semantico' y faltan los vectores, falla al arrancar.
+    Caer en TF-IDF sin avisar dejaría a los usuarios con un buscador malo sin que nadie lo note."""
+    if tipo == "semantico":
+        return RecuperadorSemantico()
+    if tipo == "qdrant":
+        return RecuperadorQdrant()
+    return RecuperadorLocal()
