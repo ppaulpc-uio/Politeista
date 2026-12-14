@@ -52,7 +52,7 @@ from .temas import DESDE_PALABRAS_CLAVE, separar_tema, texto_para_modelo
 MAX_HISTORIAL = 12   # mensajes (6 turnos) que se reenvían al modelo
 
 # Tradiciones por Consulta (decidido por el autor, 1 dic. 2026): gratis 1, pago hasta 3, y
-# durante el lanzamiento (hasta el 1 ene. 2027) 3 para todos. Cada tradición llega al modelo
+# durante el lanzamiento (hasta el 28 feb. 2027; ampliado el 14 dic. 2026) 3 para todos. Cada tradición llega al modelo
 # con su cita y su reflexión; el prompt pide usarlas todas.
 MAX_TRADICIONES = {"free": 1, "paid": 3, "lanzamiento": 3}
 
@@ -63,9 +63,9 @@ AVISO_ESPACIO = {
 }
 
 ETIQUETAS_MEDITACION = {
-    "es": {"ignaciana": "Ignaciana", "budismo": "Budista", "estoicismo": "Estoica"},
-    "en": {"ignaciana": "Ignatian", "budismo": "Buddhist", "estoicismo": "Stoic"},
-    "pt": {"ignaciana": "Inaciana", "budismo": "Budista", "estoicismo": "Estoica"},
+    "es": {"budismo": "Budismo", "ignaciana": "Espiritualidad ignaciana", "estoicismo": "Estoicismo"},
+    "en": {"budismo": "Buddhism", "ignaciana": "Ignatian spirituality", "estoicismo": "Stoicism"},
+    "pt": {"budismo": "Budismo", "ignaciana": "Espiritualidade inaciana", "estoicismo": "Estoicismo"},
 }
 PREGUNTA_MEDITACION = {
     "es": ("¿Qué meditación prefieres?", "Escribe el número o el nombre."),
@@ -220,7 +220,10 @@ class Politeista:
                     # Paso 1: ofrecer las tres meditaciones. Sin modelo y sin contar el turno.
                     ofrecidos = self.recuperador.buscar(mensaje, idioma, "meditacion",
                                                         config.TRADICIONES_MEDITACION, tema, excluir=excluir)
-                    opciones = [r["tradicion"] for r in ofrecidos] or list(config.TRADICIONES_MEDITACION)
+                    # Siempre en el mismo orden (budismo, ignaciana, estoicismo), para que los
+                    # botones y los números no cambien de lugar entre una vez y otra.
+                    halladas = {r["tradicion"] for r in ofrecidos}
+                    opciones = [t for t in config.TRADICIONES_MEDITACION if t in halladas] or list(config.TRADICIONES_MEDITACION)
                     return Respuesta(texto_opciones(idioma, opciones), idioma, espacio, ofrecidos,
                                      opciones=opciones)
                 registros = self.recuperador.buscar(mensaje, idioma, "meditacion", trads, tema,

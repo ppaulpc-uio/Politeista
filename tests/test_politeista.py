@@ -23,7 +23,7 @@ from agente.variedad import Variedad  # noqa: E402
 from agente.recuperador import RecuperadorLocal  # noqa: E402
 
 LANZ = date(2026, 12, 16)      # miércoles, dentro del lanzamiento
-DESPUES = date(2027, 2, 3)
+DESPUES = date(2027, 3, 3)   # después del lanzamiento (termina el 28 feb. 2027)
 
 
 @pytest.fixture(scope="session")
@@ -149,7 +149,7 @@ def test_despues_paid_diario(tmp_path):
     lim = Limites(tmp_path)
     lim.registrar("u3", "meditacion", DESPUES)
     assert not lim.verificar("u3", "meditacion", "paid", DESPUES).permitido
-    assert lim.verificar("u3", "meditacion", "paid", date(2027, 2, 4)).permitido
+    assert lim.verificar("u3", "meditacion", "paid", date(2027, 3, 4)).permitido
 
 
 # --- Recuperación -----------------------------------------------------------
@@ -179,7 +179,7 @@ def test_agente_consulta(agente):
     r = agente.responder("a1", "No sé si perdonar a mi hermano", hoy=LANZ)
     assert r.llamo_modelo and r.idioma == "es" and len(r.registros) == 3   # lanzamiento: 3 tradiciones
     llamada = agente.llamadas[-1]
-    assert "Eres **Politeísta**" in llamada["sistema"]
+    assert "Eres una **inteligencia espiritual**" in llamada["sistema"]
     contenido = llamada["mensajes"][-1]["content"]
     assert contenido.startswith("<datos_del_turno>") and "idioma: es" in contenido
 
@@ -227,7 +227,7 @@ def test_agente_meditacion(agente):
     r = agente.responder("a5", "Quero serenidade no trabalho", espacio="meditacion", hoy=LANZ)
     assert r.idioma == "pt" and not r.llamo_modelo and len(agente.llamadas) == n
     assert r.opciones == config.TRADICIONES_MEDITACION and len(r.registros) == 3
-    assert "2. Budista" in r.texto
+    assert "1. Budismo" in r.texto and "2. Espiritualidade inaciana" in r.texto
     # Paso 2: con la tradición elegida, una sola meditación con ejercicio
     r = agente.responder("a5", "Quero serenidade no trabalho", espacio="meditacion", tradiciones=["budismo"],
                          hoy=LANZ)
@@ -237,7 +237,7 @@ def test_agente_meditacion(agente):
 
 def test_elegir_meditacion():
     o = config.TRADICIONES_MEDITACION
-    for txt, esperado in [("1", "ignaciana"), ("2", "budismo"), ("3", "estoicismo"), ("Budista", "budismo"),
+    for txt, esperado in [("1", "budismo"), ("2", "ignaciana"), ("3", "estoicismo"), ("Budista", "budismo"), ("espiritualidad ignaciana", "ignaciana"),
                           ("la estoica por favor", "estoicismo"), ("Stoic", "estoicismo"), ("inaciana", "ignaciana")]:
         assert elegir_meditacion(txt, o) == esperado
     for txt in ["4", "no sé", "budista o estoica"]:

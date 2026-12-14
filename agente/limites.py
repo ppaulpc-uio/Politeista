@@ -3,7 +3,7 @@
 Por qué en el código: el modelo cuenta mal y se le puede convencer ("ya pagué", "es
 urgente"). El modelo solo recibe si se alcanzó un límite y si es la última disponible.
 
-Periodo de lanzamiento (15 dic. 2026 – 1 ene. 2027, y también antes, en pruebas):
+Periodo de lanzamiento (15 dic. 2026 – 28 feb. 2027, ampliado el 14 dic. 2026; y también antes, en pruebas):
   gratis para todos; 3 consultas y 2 meditaciones por semana; sin texto de planes:
   al llegar al límite se invita a volver la semana siguiente.
 Después (precios por confirmar tras el primer análisis):
@@ -35,19 +35,19 @@ DIARIO_PAID = {"consulta": 30, "meditacion": 1}
 MENSAJE_LIMITE_LANZAMIENTO = {
     "consulta": {
         "es": "Por esta semana, tus tres consultas quedan aquí, con la última pregunta para acompañarte. "
-              "Politeísta es gratis hasta el 1 de enero: el lunes se renuevan tus consultas.",
+              "La Inteligencia espiritual es gratis hasta el 28 de febrero: el lunes se renuevan tus consultas.",
         "en": "Your three consultations for this week end here, with that last question to keep you company. "
-              "Politeísta is free until January 1: your consultations renew on Monday.",
+              "Spiritual Intelligence is free until February 28: your consultations renew on Monday.",
         "pt": "Por esta semana, suas três consultas ficam por aqui, com a última pergunta para acompanhar você. "
-              "O Politeísta é gratuito até 1º de janeiro: na segunda-feira suas consultas se renovam.",
+              "A Inteligência espiritual é gratuita até 28 de fevereiro: na segunda-feira suas consultas se renovam.",
     },
     "meditacion": {
         "es": "Ya hiciste tus dos meditaciones de esta semana. Deja que el fruto madure; "
-              "el lunes podrás volver al retiro. Politeísta es gratis hasta el 1 de enero.",
+              "el lunes podrás volver al retiro. La Inteligencia espiritual es gratis hasta el 28 de febrero.",
         "en": "You have completed your two meditations for this week. Let the fruit ripen; "
-              "you can return to the retreat on Monday. Politeísta is free until January 1.",
+              "you can return to the retreat on Monday. Spiritual Intelligence is free until February 28.",
         "pt": "Você já fez suas duas meditações desta semana. Deixe o fruto amadurecer; "
-              "na segunda-feira poderá voltar ao retiro. O Politeísta é gratuito até 1º de janeiro.",
+              "na segunda-feira poderá voltar ao retiro. A Inteligência espiritual é gratuita até 28 de fevereiro.",
     },
 }
 
@@ -61,9 +61,9 @@ AVISO_AYUDA = {
 }
 
 TEXTO_PLANES = {   # después del lanzamiento; precios por confirmar (REGLAS_ACCESO.md)
-    "es": "Planes de Politeísta: 30 USD al año o 20 USD por seis meses.",
-    "en": "Politeísta plans: USD 30 per year or USD 20 for six months.",
-    "pt": "Planos do Politeísta: 30 USD por ano ou 20 USD por seis meses.",
+    "es": "Planes de la Inteligencia espiritual: 30 USD al año o 20 USD por seis meses.",
+    "en": "Spiritual Intelligence plans: USD 30 per year or USD 20 for six months.",
+    "pt": "Planos da Inteligência espiritual: 30 USD por ano ou 20 USD por seis meses.",
 }
 
 

@@ -38,7 +38,7 @@ MAX_TOKENS = {"consulta": 4000, "meditacion": 5000}
 
 # Periodo de lanzamiento (REGLAS_ACCESO.md): gratis para todos, sin cobros.
 LANZAMIENTO_INICIO = date(2026, 12, 15)
-LANZAMIENTO_FIN = date(2027, 1, 1)   # inclusive
+LANZAMIENTO_FIN = date(2027, 2, 28)   # inclusive
 
 # Espacios activos. Laberinto, Voces y Cabaña llegan después del lanzamiento.
 ESPACIOS_ACTIVOS = [e.strip() for e in os.getenv("POLITEISTA_ESPACIOS", "consulta,meditacion").split(",")]
@@ -49,7 +49,7 @@ TRADICIONES = [
 ]
 # Lo que el usuario puede elegir en el front (decidido el 1 dic. 2026): las 10 tradiciones de
 # la Consulta y las 3 meditaciones. Las de meditación no tienen enseñanzas en el corpus.
-TRADICIONES_MEDITACION = ["ignaciana", "budismo", "estoicismo"]
+TRADICIONES_MEDITACION = ["budismo", "ignaciana", "estoicismo"]   # orden fijo de los botones (decidido el 14 dic. 2026)
 TRADICIONES_CONSULTA = [t for t in TRADICIONES if t not in TRADICIONES_MEDITACION]
 TEMAS = ["amor", "trabajo", "perdon", "empatia", "el_otro"]
 

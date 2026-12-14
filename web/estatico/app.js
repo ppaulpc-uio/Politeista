@@ -125,6 +125,7 @@ function cambiarIdioma(nuevo, guardar = true) {
   try { localStorage.setItem("politeista_idioma", nuevo); } catch (_) { /* nada */ }
   if (guardar && estado.yo) api("PATCH", "yo", { idioma: nuevo }).catch(() => {});
   for (const n of document.querySelectorAll("[data-t]")) n.textContent = t(n.dataset.t);
+  document.title = `${t("marca")} · Politeísta`;
 }
 
 document.getElementById("selector-idioma").addEventListener("change", (e) => {
@@ -225,7 +226,8 @@ function portada() {
   pintar(
     el("section", { class: "portada" },
       hilosSVG(),
-      el("h1", {}, "Politeísta"),
+      el("h1", {}, t("marca")),
+      el("p", { class: "firma" }, "Politeísta"),
       el("p", { class: "lema" }, t("lema")),
       el("p", { class: "corta" }, t("entrada_corta")),
       el("div", { class: "acciones" },
@@ -384,9 +386,7 @@ function vistaTurno(turno, espacio) {
 
   const herramientas = el("div", { class: "herramientas" });
   if ("speechSynthesis" in window && turno.texto) {
-    const b = el("button", { type: "button", class: "boton-texto" }, t("escuchar"));
-    b.addEventListener("click", () => alternarVoz(turno.texto, turno.idioma, b));
-    herramientas.append(b);
+    herramientas.append(botonVoz(turno.texto, turno.idioma));
   }
 
   const conOpciones = turno.opciones && turno.opciones.length;
@@ -493,9 +493,41 @@ async function enviarMensaje(espacio, texto, eleccion = null) {
 
 let botonHablando = null;
 
+// Íconos dibujados aquí mismo (la política de seguridad no deja cargar imágenes de fuera).
+const SVG = "http://www.w3.org/2000/svg";
+function iconoVoz(hablando) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "icono");
+  const trazos = hablando
+    ? ["M7 6h3v12H7z", "M14 6h3v12h-3z"]                                        // pausa
+    : ["M4 9v6h4l5 4V5L8 9H4z", "M16 8.5a4.5 4.5 0 0 1 0 7", "M18.5 6a8 8 0 0 1 0 12"];  // altavoz
+  trazos.forEach((d, i) => {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    if (hablando || i === 0) path.setAttribute("fill", "currentColor");   // pausa y cuerpo del altavoz, rellenos
+    svg.append(path);
+  });
+  return svg;
+}
+
+function pintarBotonVoz(boton, hablando) {
+  boton.replaceChildren(iconoVoz(hablando), el("span", {}, t(hablando ? "detener" : "escuchar")));
+  boton.setAttribute("aria-pressed", hablando ? "true" : "false");
+}
+
+// Botón «Escuchar» con su ícono de altavoz; texto es lo que se lee en voz alta.
+function botonVoz(texto, idioma) {
+  const b = el("button", { type: "button", class: "boton-voz" });
+  pintarBotonVoz(b, false);
+  b.addEventListener("click", () => alternarVoz(texto, idioma, b));
+  return b;
+}
+
 function detenerVoz() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
-  if (botonHablando) botonHablando.textContent = t("escuchar");
+  if (botonHablando) pintarBotonVoz(botonHablando, false);
   botonHablando = null;
 }
 
@@ -514,7 +546,7 @@ function alternarVoz(texto, idioma, boton) {
     if (i === frases.length - 1) u.onend = () => { if (botonHablando === boton) detenerVoz(); };
     speechSynthesis.speak(u);
   });
-  boton.textContent = t("detener");
+  pintarBotonVoz(boton, true);
   botonHablando = boton;
 }
 
@@ -617,17 +649,22 @@ async function biblioteca(resto) {
       const r = await fetch(`biblioteca/${estado.idioma}/${encodeURIComponent(id)}.md`);
       if (r.ok) texto = await r.text();
     } catch (_) { /* se muestra vacío */ }
+    const leible = texto.replace(/^#+\s*/gm, "").replace(/[*_>`]/g, "");
     return pintar(el("article", { class: "hoja capitulo" },
+      texto && "speechSynthesis" in window ? el("div", { class: "herramientas arriba" }, botonVoz(leible, estado.idioma)) : null,
       texto ? markdown(texto) : caja(error("red"), "error"),
       el("p", {}, el("a", { href: "#/biblioteca" }, t("volver_biblioteca")))));
   }
   pintar(el("section", { class: "hoja" },
     el("h1", {}, t("biblioteca")),
-    el("p", { class: "secundario" }, t("biblioteca_texto")),
-    capitulos.length ? el("p", { class: "secundario" }, t("biblioteca_nota")) : null,
-    capitulos.length
-      ? el("ol", { class: "indice" }, capitulos.map((c) => el("li", {}, el("a", { href: `#/biblioteca/${c.id}` }, c.titulo))))
-      : el("p", {}, t("biblioteca_vacia"))));
+    el("div", { class: "libro" },
+      el("img", { class: "portada-libro", src: `biblioteca/portada_${estado.idioma}.jpg`, alt: t("portada_alt"), width: "800", height: "1200" }),
+      el("div", {},
+        el("p", { class: "secundario" }, t("biblioteca_texto")),
+        capitulos.length ? el("p", { class: "secundario" }, t("biblioteca_nota")) : null,
+        capitulos.length
+          ? el("ol", { class: "indice" }, capitulos.map((c) => el("li", {}, el("a", { href: `#/biblioteca/${c.id}` }, c.titulo))))
+          : el("p", {}, t("biblioteca_vacia"))))));
 }
 
 // ---------- Rutas ----------
