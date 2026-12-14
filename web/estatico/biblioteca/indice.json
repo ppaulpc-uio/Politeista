@@ -1,0 +1,44 @@
+{
+  "es": [
+    {
+      "id": "capitulo_1",
+      "titulo": "Capítulo 1: El fin de la verdad única"
+    },
+    {
+      "id": "capitulo_2",
+      "titulo": "Capítulo 2: ¿Por qué volver a los dioses en la era de la IA?"
+    },
+    {
+      "id": "capitulo_3",
+      "titulo": "Capítulo 3: La comunidad frente a la máquina"
+    }
+  ],
+  "en": [
+    {
+      "id": "capitulo_1",
+      "titulo": "Chapter 1: The End of the Single Truth"
+    },
+    {
+      "id": "capitulo_2",
+      "titulo": "Chapter 2: Why Return to the Gods in the Age of AI?"
+    },
+    {
+      "id": "capitulo_3",
+      "titulo": "Chapter 3: Community Versus the Machine"
+    }
+  ],
+  "pt": [
+    {
+      "id": "capitulo_1",
+      "titulo": "Capítulo 1: O fim da verdade única"
+    },
+    {
+      "id": "capitulo_2",
+      "titulo": "Capítulo 2: Por que voltar aos deuses na era da IA?"
+    },
+    {
+      "id": "capitulo_3",
+      "titulo": "Capítulo 3: A comunidade diante da máquina"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politeísta</title>
+  <meta name="description" content="Trece tradiciones de sabiduría conversan contigo sobre lo que te pasa.">
+  <meta name="theme-color" content="#1E2140">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="barra" id="barra" hidden>
+    <a class="marca" href="#/conversar">Politeísta</a>
+    <nav class="espacios" aria-label="Espacios">
+      <a href="#/conversar" data-ruta="conversar" data-t="consulta"></a>
+      <a href="#/meditar" data-ruta="meditar" data-t="meditacion"></a>
+      <a href="#/biblioteca" data-ruta="biblioteca" data-t="biblioteca"></a>
+    </nav>
+    <a class="cuenta-enlace" href="#/cuenta" data-ruta="cuenta" data-t="mi_cuenta"></a>
+  </header>
+
+  <main id="principal" tabindex="-1"></main>
+
+  <footer class="pie">
+    <label class="idioma">
+      <span data-t="idioma"></span>
+      <select id="selector-idioma">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+        <option value="pt">Português</option>
+      </select>
+    </label>
+    <a href="#/normas" data-t="normas"></a>
+  </footer>
+
+  <script src="textos.js"></script>
+  <script src="normas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

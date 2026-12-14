@@ -1,0 +1,21 @@
+﻿# Lo que NO sube a la bodega
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.env
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.safetensors
+*.bin
+*.pt
+*.onnx
+desktop.ini
+~$*
